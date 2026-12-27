@@ -21,8 +21,11 @@ RELEASE = "https://github.com/galexbh/ymd-separate/releases/download/models-1"
 
 
 def is_the_one(file, sha256):
-    with file.open("rb") as data:
-        return hashlib.file_digest(data, "sha256").hexdigest() == sha256
+    digest = hashlib.sha256()
+    with file.open("rb") as body:
+        while block := body.read(1 << 20):
+            digest.update(block)
+    return digest.hexdigest() == sha256
 
 
 def fetch(url, file, sha256):
