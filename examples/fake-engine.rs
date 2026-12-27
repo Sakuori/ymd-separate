@@ -1,7 +1,7 @@
 //! Stands for the program that runs the big model, for `tests/cli.rs`. What the model has after
 //! `GGUF` tells how it behaves; `ok` gives as voice a half of the song.
 
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::time::Duration;
 
 fn main() -> io::Result<()> {
@@ -10,8 +10,11 @@ fn main() -> io::Result<()> {
         std::process::exit(2);
     };
     let cpu = std::env::var_os("BSR_FORCE_CPU").is_some();
-    let model = std::fs::read_to_string(model).unwrap_or_default();
-    let behavior = model.strip_prefix("GGUF").unwrap_or_default();
+    let mut start = [0; 32];
+    std::fs::File::open(model)?.read_exact(&mut start)?;
+    let start = String::from_utf8_lossy(&start);
+    let start = start.trim_end_matches('\0');
+    let behavior = start.strip_prefix("GGUF").unwrap_or_default();
     let backend = if cpu || behavior == "no card" {
         "CPU"
     } else {
@@ -31,6 +34,16 @@ fn main() -> io::Result<()> {
             fail("ErrorDeviceLost");
         }
         "silent" => return Ok(()),
+        "wants the processor" if !cpu => fail("Error: it was not asked for"),
+        "wants the card" if cpu => fail("Error: it was not asked for"),
+        "held" => {
+            // As `engine/leash.cpp` does. The test looks for this file, and for its end.
+            assert!(std::env::var_os("YMD_LEASH").is_some());
+            let alive = std::path::Path::new(song).with_file_name("alive");
+            std::fs::write(&alive, "")?;
+            let _ = io::stdin().read(&mut [0]);
+            return std::fs::remove_file(alive);
+        }
         _ => {}
     }
 

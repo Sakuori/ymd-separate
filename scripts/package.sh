@@ -38,6 +38,9 @@ cp LICENSE "$folder/"
   done
 } >"$folder/THIRD-PARTY.txt"
 
+# What Rust itself puts in the program.
+cp "$(rustc --print sysroot | tr '\\' /)/share/doc/rust/COPYRIGHT-library.html" "$folder/RUST-LIBRARY.html"
+
 if [[ $target == *windows* ]]; then
   cp "target/$target/release/ymd-separate.exe" "build/$target/ymd-separate-gpu.exe" "$folder/"
   (cd "$folder" && 7z a -bso0 "../$name.zip" ./*)

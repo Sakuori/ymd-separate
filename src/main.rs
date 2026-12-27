@@ -16,6 +16,7 @@ use std::process::ExitCode;
 use args::{Args, Separate};
 use audio::{Mix, Tracks};
 use events::{Failure, Kind, Speaker, Told};
+use serde_json::Value;
 
 fn main() -> ExitCode {
     // What a panic says could carry a path. The protocol tells that something failed.
@@ -64,10 +65,27 @@ fn separate(args: &Separate, speaker: &mut Speaker<impl Write>) -> Result<(), Fa
     speaker.done()
 }
 
+/// Size and SHA-256 of the models. Whoever downloads them compares the second one.
+const MODELS: &str = include_str!("../models.lock.json");
+
 /// The model tells which way it is for: the best one is a GGUF file, and the quick one is not.
+/// The engine doesn't notice when a part of it is missing, so its size is looked at here.
 fn is_gguf(model: &Path) -> Result<bool, Told> {
+    let failed = |e: io::Error| Told::file(Kind::Model, &e);
+    let mut file = File::open(model).map_err(failed)?;
     let mut start = [0; 4];
-    let read = File::open(model).and_then(|mut model| model.read_exact(&mut start));
-    read.map_err(|e| Told::file(Kind::Model, &e))?;
-    Ok(&start == b"GGUF")
+    file.read_exact(&mut start).map_err(failed)?;
+    let best = &start == b"GGUF";
+    let known: Value = serde_json::from_str(MODELS).unwrap_or_default();
+    let extension = if best { ".gguf" } else { ".onnx" };
+    let mut known = known.as_object().into_iter().flatten();
+    let known = known.find(|(name, _)| name.ends_with(extension));
+    let size = known.and_then(|(_, model)| model["size"].as_u64());
+    if size != Some(file.metadata().map_err(failed)?.len()) {
+        return Err(Told::new(
+            Kind::Model,
+            "it is not whole, or not a model this version knows",
+        ));
+    }
+    Ok(best)
 }

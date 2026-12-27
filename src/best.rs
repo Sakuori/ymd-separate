@@ -7,7 +7,7 @@
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::thread::JoinHandle;
 
 use crate::audio::{FRAME, Frame, Mix, RATE, Tracks};
@@ -255,6 +255,8 @@ struct Engine {
     out: BufReader<std::process::ChildStdout>,
     /// The end of what it says of its errors.
     errors: Option<JoinHandle<String>>,
+    /// It ends when this closes, so it never outlives this program: see `engine/leash.cpp`.
+    _leash: Option<ChildStdin>,
     cpu: bool,
 }
 
@@ -272,13 +274,15 @@ impl Engine {
             .ok()
             .filter(|program| program.is_file())
             .ok_or_else(|| Told::new(Kind::Internal, "a part of the program is missing"))?;
-        if !cpu && !supported() {
-            return Err(Told::new(Kind::Gpu, "this computer is too old"));
+        if !supported() {
+            let kind = if cpu { Kind::Internal } else { Kind::Gpu };
+            return Err(Told::new(kind, "this computer is too old"));
         }
         let mut command = Command::new(program);
         command
             .args(files)
-            .stdin(Stdio::null())
+            .env("YMD_LEASH", "1")
+            .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         if let Some(folder) = folder {
@@ -294,10 +298,13 @@ impl Engine {
         let (Some(out), Some(errors)) = (child.stdout.take(), child.stderr.take()) else {
             return Err(Told::new(Kind::Internal, "it has no output"));
         };
+        // Or waiting for it would close it.
+        let leash = child.stdin.take();
         Ok(Self {
             child,
             out: BufReader::new(out),
             errors: Some(std::thread::spawn(move || last(errors))),
+            _leash: leash,
             cpu,
         })
     }
@@ -332,7 +339,8 @@ impl Drop for Engine {
     }
 }
 
-/// What there has to be for the program to start. Without it Windows would show a message.
+/// What there has to be for the program to start, also on the processor. Without it Windows would
+/// show a message.
 fn supported() -> bool {
     #[cfg(target_arch = "x86_64")]
     if !std::arch::is_x86_feature_detected!("avx2") {
@@ -381,6 +389,8 @@ fn why(errors: &str, cpu: bool) -> Told {
         "OutOfDeviceMemory",
         "OutOfHostMemory",
         "bad_alloc",
+        // The same, by Microsoft.
+        "bad allocation",
         "allocate",
     ]) {
         Told::new(Kind::Memory, "there is not enough memory")
@@ -512,6 +522,7 @@ mod tests {
                 false,
                 Kind::Memory,
             ),
+            ("Error: bad allocation", false, Kind::Memory),
             (
                 "Error: Failed to load GGUF file: C:\\private",
                 false,

@@ -1,6 +1,6 @@
 # Protocolo 1
 
-ymd ejecuta el programa una vez por canción, lee su salida línea a línea y lo cierra para cancelar.
+ymd ejecuta el programa una vez por canción, lee su salida línea a línea y lo cierra para cancelar. Con el modelo grande hay un segundo proceso, `ymd-separate-gpu`, que termina solo en cuanto falta el primero.
 
 ## Entrada
 
@@ -19,7 +19,7 @@ ymd-separate --version
 | `--backend`  | Solo para el modelo grande. Con `cpu` no usa la gráfica y tarda unas diez veces más       |
 | `--probe`    | Dice si este equipo tiene una gráfica que sirva para el modelo grande, y termina          |
 
-El programa no tiene código de red y solo escribe en `--out`.
+El programa no tiene código de red y solo escribe en `--out`. Del modelo mira el tamaño, no la suma SHA-256: esa la comprueba quien lo descarga.
 
 ## Pistas
 
@@ -46,7 +46,7 @@ Un objeto JSON por línea en `stdout`, en UTF-8 y con menos de 1 KB por línea.
 
 | `kind`     | Qué falló                                                  | Qué conviene hacer               |
 | ---------- | ---------------------------------------------------------- | -------------------------------- |
-| `model`    | El modelo falta, está dañado o no es uno de los dos        | Volver a descargarlo             |
+| `model`    | El modelo falta, no está entero o no es uno de los dos     | Volver a descargarlo             |
 | `audio`    | El audio falta, está vacío o se cortó                      | Volver a extraerlo               |
 | `gpu`      | No hay una gráfica que sirva, o dejó de responder          | Usar el modelo pequeño           |
 | `memory`   | No alcanzó la memoria de la gráfica o del equipo           | Usar el modelo pequeño           |

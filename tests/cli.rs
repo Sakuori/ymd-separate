@@ -57,6 +57,21 @@ impl Folder {
         program
     }
 
+    /// A model of the right size, that tells the engine that pretends what to do.
+    fn model(&self, behavior: &str) -> PathBuf {
+        let path = self.file("model.gguf", format!("GGUF{behavior}").as_bytes());
+        whole(&path, BEST);
+        path
+    }
+
+    /// A folder like that of Windows, with the driver of a graphics card.
+    fn windows(&self) -> PathBuf {
+        let windows = self.0.join("Windows");
+        std::fs::create_dir_all(windows.join("System32")).unwrap();
+        std::fs::write(windows.join("System32/vulkan-1.dll"), "").unwrap();
+        windows
+    }
+
     fn out(&self) -> PathBuf {
         let out = self.0.join("tracks");
         std::fs::create_dir(&out).unwrap();
@@ -68,6 +83,14 @@ impl Drop for Folder {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
     }
+}
+
+/// Makes a file as large as one of the models. What is missing is zeros, which take no space.
+fn whole(file: &Path, model: &str) {
+    let known: Value = serde_json::from_str(include_str!("../models.lock.json")).unwrap();
+    let file = std::fs::File::options().write(true).open(file).unwrap();
+    file.set_len(known[model]["size"].as_u64().unwrap())
+        .unwrap();
 }
 
 /// Whether it ended well, and what it said.
@@ -152,6 +175,8 @@ fn refuses_what_it_cannot_read() {
     let song = folder.file("song.pcm", &[0; 400]);
     let odd = folder.file("odd.pcm", &[0; 401]);
     let other = folder.file("other.onnx", b"this is not a model of anything");
+    let cut = folder.file("cut.gguf", b"GGUFok");
+    whole(&other, QUICK);
     let empty = folder.file("empty.onnx", b"");
     let missing = folder.0.join("missing");
     let out = folder.out();
@@ -166,6 +191,7 @@ fn refuses_what_it_cannot_read() {
     assert_eq!(refuse(&odd, &other, &out), "audio");
     assert_eq!(refuse(&song, &missing, &out), "model");
     assert_eq!(refuse(&song, &empty, &out), "model");
+    assert_eq!(refuse(&song, &cut, &out), "model");
     assert_eq!(refuse(&song, &other, &out), "model");
     assert_eq!(refuse(&song, &other, &missing), "disk");
 }
@@ -177,9 +203,10 @@ fn a_long_song_comes_back_whole() {
     // Two segments and a bit.
     let song = noise(RATE * 700 + 13);
     let audio = folder.file("song.pcm", &to_bytes(&song));
-    let model = folder.file("model.gguf", b"GGUFok");
+    let model = folder.model("ok");
     let out = folder.out();
-    let (ok, said) = run(&mut separate(&program, &audio, &model, &out));
+    let mut command = separate(&program, &audio, &model, &out);
+    let (ok, said) = run(command.env("SystemRoot", folder.windows()));
     assert!(ok, "{said:?}");
     assert_eq!(
         said[0],
@@ -220,10 +247,11 @@ fn says_what_happened_to_the_engine() {
         ("short", "internal"),
         ("broken", "internal"),
     ] {
-        let model = folder.file("model.gguf", format!("GGUF{behavior}").as_bytes());
+        let model = folder.model(behavior);
         let out = folder.out();
         let started = Instant::now();
-        let said = run(&mut separate(&program, &audio, &model, &out));
+        let mut command = separate(&program, &audio, &model, &out);
+        let said = run(command.env("SystemRoot", folder.windows()));
         assert_eq!(error(&said), kind, "{behavior}");
         // It doesn't wait for one that is of no use.
         assert!(started.elapsed() < Duration::from_secs(30), "{behavior}");
@@ -236,11 +264,47 @@ fn the_processor_is_only_used_if_asked_for() {
     let folder = Folder::new();
     let program = folder.with_fake_engine();
     let audio = folder.file("song.pcm", &to_bytes(&noise(RATE)));
-    let model = folder.file("model.gguf", b"GGUFok");
-    let out = folder.out();
+    for (behavior, more, works) in [
+        ("wants the processor", &["--backend", "cpu"][..], true),
+        ("wants the processor", &[], false),
+        ("wants the card", &["--backend", "cpu"], false),
+        ("wants the card", &[], true),
+    ] {
+        let (model, out) = (folder.model(behavior), folder.out());
+        let mut command = separate(&program, &audio, &model, &out);
+        // As if the person had it for something else.
+        command
+            .env("SystemRoot", folder.windows())
+            .env("BSR_FORCE_CPU", "1");
+        let (ok, said) = run(command.args(more));
+        assert_eq!(ok, works, "{behavior} {more:?}: {said:?}");
+        std::fs::remove_dir_all(out).unwrap();
+    }
+}
+
+/// However it ends, the engine ends with it.
+#[test]
+fn the_engine_does_not_outlive_it() {
+    let folder = Folder::new();
+    let program = folder.with_fake_engine();
+    let audio = folder.file("song.pcm", &to_bytes(&noise(RATE)));
+    let (model, out) = (folder.model("held"), folder.out());
     let mut command = separate(&program, &audio, &model, &out);
-    let (ok, said) = run(command.args(["--backend", "cpu"]));
-    assert!(ok, "{said:?}");
+    command.env("SystemRoot", folder.windows());
+    let mut child = command.stdout(Stdio::null()).spawn().unwrap();
+    let alive = out.join("alive");
+    let wait = |there: bool| {
+        let started = Instant::now();
+        while alive.exists() != there {
+            assert!(started.elapsed() < Duration::from_secs(20), "{there}");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    };
+    wait(true);
+    // Without a chance to do anything about it.
+    child.kill().unwrap();
+    child.wait().unwrap();
+    wait(false);
 }
 
 #[test]
@@ -255,7 +319,7 @@ fn needs_its_engine() {
     let answer = json!({ "type": "probe", "protocol": 1, "gpu": false });
     assert_eq!(probe, (true, vec![answer]));
     let audio = folder.file("song.pcm", &[0; 400]);
-    let model = folder.file("model.gguf", b"GGUFok");
+    let model = folder.model("ok");
     let said = run(&mut separate(&alone, &audio, &model, &folder.out()));
     assert_eq!(error(&said), "internal");
 }
@@ -310,7 +374,8 @@ fn likeness(expected: &[f32], track: &[i16]) -> f32 {
     10.0 * (signal / noise).log10()
 }
 
-fn takes_the_voice_out(model: &str, seconds: usize, more: &[&str]) {
+/// Decibels of the voice and of the music, which is much quieter in the song.
+fn takes_the_voice_out(model: &str, seconds: usize, more: &[&str]) -> (f32, f32) {
     let folder = Folder::new();
     let song = Song::new(seconds);
     let audio = folder.file("song.pcm", &song.bytes());
@@ -328,16 +393,16 @@ fn takes_the_voice_out(model: &str, seconds: usize, more: &[&str]) {
     let voice = likeness(&song.voice, &track(&out, "voice.pcm"));
     let music = likeness(&song.music, &track(&out, "instrumental.pcm"));
     println!("{model}: voice {voice:.1} dB, music {music:.1} dB, {seconds} s in {took:.1?}");
-    assert!(
-        voice > 8.0 && music > 8.0,
-        "voice {voice} dB, music {music} dB"
-    );
+    (voice, music)
 }
 
 #[test]
 #[ignore = "needs the models"]
 fn the_quick_model_takes_the_voice_out() {
-    takes_the_voice_out(QUICK, 20, &[]);
+    let (voice, music) = takes_the_voice_out(QUICK, 20, &[]);
+    // What ONNX Runtime gets from the same song with the same model.
+    assert!((voice - 19.45).abs() < 0.2, "voice {voice} dB");
+    assert!((music - 7.16).abs() < 0.2, "music {music} dB");
 }
 
 #[test]

@@ -58,6 +58,8 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           [[ $TAG =~ ^models-[0-9]+$ ]]
+          # From here, and not from the job that opened the file of another.
+          cp licenses/models.md LICENSES.md
           jq -r 'to_entries[] | "\(.value.sha256) *dist/\(.key)"' models.lock.json | sha256sum --check
           cat >notes.md <<'NOTES'
           Los modelos con los que ymd separa la voz de una canción. Los dos se publican con licencia MIT; `LICENSES.md` dice de quién son y de dónde salen.
@@ -68,4 +70,4 @@ jobs:
           ymd los descarga cuando hacen falta.
           NOTES
           gh release create "$TAG" --draft --latest=false --target "$GITHUB_SHA" --title "$TAG" \
-            --notes-file notes.md dist/*
+            --notes-file notes.md dist/kuielab-vocals.onnx dist/kim-vocals-q8_0.gguf LICENSES.md

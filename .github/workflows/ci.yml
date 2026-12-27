@@ -61,26 +61,32 @@ jobs:
             os: macos-latest
     env:
       TARGET: ${{ matrix.target }}
+      # Rosetta has AVX2, and only says so when it is asked.
+      ROSETTA_ADVERTISE_AVX: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: ${{ matrix.target }}
+      # What people get is built from the source, and not from what another run left.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: github.ref_type != 'tag'
         with:
           key: ${{ matrix.target }}
 
       # Its shaders take most of the time, and it hardly ever changes.
       - name: Engine from the cache
         id: engine
+        if: github.ref_type != 'tag'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             build/${{ matrix.target }}/ymd-separate-gpu
             build/${{ matrix.target }}/ymd-separate-gpu.exe
           key: engine-${{ matrix.target }}-${{ matrix.os }}-${{ hashFiles('engine/**') }}
+      # On Windows it also brings what the drivers do, which the engine needs to start.
       - name: Vulkan SDK
-        if: steps.engine.outputs.cache-hit != 'true' && runner.os != 'macOS'
+        if: (steps.engine.outputs.cache-hit != 'true' && runner.os != 'macOS') || runner.os == 'Windows'
         run: engine/vulkan-sdk.sh
       - name: Engine
         if: steps.engine.outputs.cache-hit != 'true'
