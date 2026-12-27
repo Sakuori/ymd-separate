@@ -34,7 +34,8 @@ impl Folder {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
         let name = format!("ymd {} «{n}» ñ 歌", std::process::id());
-        let path = std::env::temp_dir().join(name);
+        // On the same disk as the programs, so that they can be linked.
+        let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
         std::fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -51,9 +52,9 @@ impl Folder {
         let extension = std::env::consts::EXE_SUFFIX;
         let fake = format!("examples/fake-engine{extension}");
         let engine = format!("ymd-separate-gpu{extension}");
-        std::fs::copy(built.with_file_name(fake), self.0.join(engine)).unwrap();
+        place(&built.with_file_name(fake), &self.0.join(engine));
         let program = self.0.join(format!("ymd-separate{extension}"));
-        std::fs::copy(built, &program).unwrap();
+        place(built, &program);
         program
     }
 
@@ -82,6 +83,16 @@ impl Folder {
 impl Drop for Folder {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Puts a program in another place. Linux doesn't run one that somebody has open to write, and what
+/// another test starts at that moment has it for an instant: there, nothing is written.
+fn place(program: &Path, to: &Path) {
+    if cfg!(unix) {
+        std::fs::hard_link(program, to).unwrap();
+    } else {
+        std::fs::copy(program, to).unwrap();
     }
 }
 
