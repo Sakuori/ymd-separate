@@ -1,0 +1,18 @@
+{
+  "kuielab-vocals.onnx": {
+    "sha256": "daba83c2ee1afee9139766ad64c9b6808d6b6f092fff04bed3338be50baac721",
+    "size": 29703204,
+    "source": {
+      "url": "https://media.githubusercontent.com/media/kuielab/mdx-net-submission/68b969d7b9a99ed4557ba372035b4eb2ac67547d/onnx_A/vocals.onnx",
+      "sha256": "daba83c2ee1afee9139766ad64c9b6808d6b6f092fff04bed3338be50baac721"
+    }
+  },
+  "kim-vocals-q8_0.gguf": {
+    "sha256": "e4b6b3a8b19bb61a6df69c50aff63013eeed46bb1e78196ad64c3729a7036b54",
+    "size": 251707712,
+    "source": {
+      "url": "https://huggingface.co/KimberleyJSN/melbandroformer/resolve/ac9b0614ab3cd7f77219e18ba494dfd93956c348/MelBandRoformer.ckpt",
+      "sha256": "87201f4d31afb5bc79993230fc49446918425574db48c01c405e44f365c7559e"
+    }
+  }
+}
