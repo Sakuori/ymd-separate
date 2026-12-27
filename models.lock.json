@@ -8,8 +8,8 @@
     }
   },
   "kim-vocals-q8_0.gguf": {
-    "sha256": "e4b6b3a8b19bb61a6df69c50aff63013eeed46bb1e78196ad64c3729a7036b54",
-    "size": 251707712,
+    "sha256": "4c2955171163d92e68dc3c40a71946fd1d75b56331ad6e14027df04771aa6b3d",
+    "size": 251707680,
     "source": {
       "url": "https://huggingface.co/KimberleyJSN/melbandroformer/resolve/ac9b0614ab3cd7f77219e18ba494dfd93956c348/MelBandRoformer.ckpt",
       "sha256": "87201f4d31afb5bc79993230fc49446918425574db48c01c405e44f365c7559e"

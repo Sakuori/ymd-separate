@@ -49,6 +49,8 @@ def convert(checkpoint, file, converter):
     import torch
 
     weights = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    # In an order that doesn't depend on the file they come in.
+    weights = dict(sorted(weights.items()))
     sys.path.insert(0, converter)
     import convert_to_gguf
 
