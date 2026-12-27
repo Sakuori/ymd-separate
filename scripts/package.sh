@@ -46,5 +46,10 @@ if [[ $target == *windows* ]]; then
   (cd "$folder" && 7z a -bso0 "../$name.zip" ./*)
 else
   cp "target/$target/release/ymd-separate" "build/$target/ymd-separate-gpu" "$folder/"
+  # A path of this computer has no place in the ones of others.
+  if [[ $target == *linux* ]] && readelf --dynamic "$folder"/ymd-separate* | grep -E 'R(UN)?PATH'; then
+    echo "a program looks for its libraries in a folder of its own" >&2
+    exit 1
+  fi
   tar -czf "dist/$name.tar.gz" -C "$folder" .
 fi

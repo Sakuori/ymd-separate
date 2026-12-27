@@ -6,6 +6,7 @@
 //! `YMD_SEPARATE_BIN` tests another copy of the program, such as the one of a package. The best
 //! model runs on the processor, unless `YMD_SEPARATE_GPU` is there.
 
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -325,7 +326,7 @@ fn needs_its_engine() {
     let alone = folder
         .0
         .join(format!("ymd-separate{}", std::env::consts::EXE_SUFFIX));
-    std::fs::copy(env!("CARGO_BIN_EXE_ymd-separate"), &alone).unwrap();
+    place(Path::new(env!("CARGO_BIN_EXE_ymd-separate")), &alone);
     let probe = run(Command::new(&alone).args(["--protocol", "1", "--probe"]));
     let answer = json!({ "type": "probe", "protocol": 1, "gpu": false });
     assert_eq!(probe, (true, vec![answer]));
@@ -405,6 +406,57 @@ fn takes_the_voice_out(model: &str, seconds: usize, more: &[&str]) -> (f32, f32)
     let music = likeness(&song.music, &track(&out, "instrumental.pcm"));
     println!("{model}: voice {voice:.1} dB, music {music:.1} dB, {seconds} s in {took:.1?}");
     (voice, music)
+}
+
+/// A song as the engine reads it.
+fn wav(samples: &[u8]) -> Vec<u8> {
+    let size = samples.len() as u32;
+    let mut file = b"RIFF".to_vec();
+    file.extend((36 + size).to_le_bytes());
+    file.extend(b"WAVEfmt \x10\0\0\0\x01\0\x02\0");
+    file.extend((RATE as u32).to_le_bytes());
+    file.extend((RATE as u32 * 4).to_le_bytes());
+    file.extend(b"\x04\0\x10\0data");
+    file.extend(size.to_le_bytes());
+    file.extend(samples);
+    file
+}
+
+/// The engine people get, and not the one that pretends to be it: it ends when its input closes.
+#[test]
+#[ignore = "needs the models"]
+fn the_engine_of_the_package_lets_go() {
+    let folder = Folder::new();
+    let song = folder.file("song.wav", &wav(&Song::new(20).bytes()));
+    let name = format!("ymd-separate-gpu{}", std::env::consts::EXE_SUFFIX);
+    // On a processor it has work for minutes.
+    let mut engine = Command::new(program().with_file_name(name))
+        .arg(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("models")
+                .join(BEST),
+        )
+        .args([&song, &folder.0.join("voice.wav")])
+        .envs([("YMD_LEASH", "1"), ("BSR_FORCE_CPU", "1")])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut said = BufReader::new(engine.stdout.take().unwrap()).lines();
+    let working = said.any(|line| line.unwrap().starts_with("Using backend"));
+    assert!(working);
+    std::thread::sleep(Duration::from_secs(2));
+    assert!(engine.try_wait().unwrap().is_none(), "it ended alone");
+    drop(engine.stdin.take());
+    let started = Instant::now();
+    while engine.try_wait().unwrap().is_none() {
+        if started.elapsed() > Duration::from_secs(20) {
+            engine.kill().unwrap();
+            panic!("it goes on without the program");
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }
 
 #[test]

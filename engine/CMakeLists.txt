@@ -16,6 +16,8 @@ set(CMAKE_DISABLE_FIND_PACKAGE_ggml ON)
 # A single file, that asks for nothing but the system and the driver of the graphics card.
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
+# Or it would look for the driver first where the SDK was in the computer that built it.
+set(CMAKE_SKIP_RPATH ON)
 add_subdirectory("${BSR_DIR}" bsr EXCLUDE_FROM_ALL)
 
 add_executable(ymd-separate-gpu

@@ -19,6 +19,8 @@ ymd-separate --version
 | `--backend`  | Solo para el modelo grande. Con `cpu` no usa la gráfica y tarda unas diez veces más       |
 | `--probe`    | Dice si este equipo tiene una gráfica que sirva para el modelo grande, y termina          |
 
+En Windows, las rutas de `--model` y `--out` no pueden pasar de unos 230 caracteres con el modelo grande.
+
 El programa no tiene código de red y solo escribe en `--out`. Del modelo mira el tamaño, no la suma SHA-256: esa la comprueba quien lo descarga.
 
 ## Pistas
@@ -43,6 +45,7 @@ Un objeto JSON por línea en `stdout`, en UTF-8 y con menos de 1 KB por línea.
 - **Hay éxito solo con `done` y código de salida 0.** Todo lo demás es un fallo, también si el programa se cierra sin decir nada.
 - **`total` y `done`:** segundos de audio. `done` nunca retrocede ni pasa de `total`.
 - **`stderr`** no forma parte del protocolo.
+- **El tiempo lo limita quien lo ejecuta.** Un controlador gráfico colgado puede no devolver nunca un error. ymd espera 2 minutos hasta `ready` y 5 sin un `progress` nuevo.
 
 | `kind`     | Qué falló                                                  | Qué conviene hacer               |
 | ---------- | ---------------------------------------------------------- | -------------------------------- |
