@@ -419,12 +419,15 @@ fn the_quick_model_takes_the_voice_out() {
 #[test]
 #[ignore = "needs the models"]
 fn the_best_model_takes_the_voice_out() {
-    if std::env::var_os("YMD_SEPARATE_GPU").is_some() {
+    let (voice, music) = if std::env::var_os("YMD_SEPARATE_GPU").is_some() {
         let probe = run(Command::new(program()).args(["--protocol", "1", "--probe"]));
         assert_eq!(probe.1[0]["gpu"], true);
-        takes_the_voice_out(BEST, 20, &[]);
+        takes_the_voice_out(BEST, 20, &[])
     } else {
         // Only one look of the model, which on a processor takes about a minute.
-        takes_the_voice_out(BEST, 4, &["--backend", "cpu"]);
-    }
+        takes_the_voice_out(BEST, 4, &["--backend", "cpu"])
+    };
+    // Cards round in their own way, so this only asks for more than the quick model gets.
+    assert!(voice > 22.0, "voice {voice} dB");
+    assert!(music > 9.0, "music {music} dB");
 }
