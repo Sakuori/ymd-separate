@@ -1,6 +1,6 @@
 # ymd-separate
 
-Programa que separa una canción en voz e instrumental en tu equipo, sin enviar nada a internet. Lo usa [ymd](https://github.com/galexbh/ymd).
+Programa que separa una canción en voz e instrumental en tu equipo, sin enviar nada a internet. Lo usa [ymd](https://github.com/Veynd/ymd).
 
 No está pensado para usarse a mano: recibe el audio sin comprimir y dice cómo va en JSON. [PROTOCOL.md](PROTOCOL.md) describe la entrada y la salida.
 
@@ -25,7 +25,7 @@ Los tiempos son de un portátil con un Ryzen 7 8845HS y su gráfica integrada, u
 
 ## Modelos
 
-Van aparte, en la versión [`models-1`](https://github.com/galexbh/ymd-separate/releases/tag/models-1). `models.lock.json` dice de dónde sale cada archivo y su SHA-256, y [`licenses/models.md`](licenses/models.md) sus licencias.
+Van aparte, en la versión [`models-1`](https://github.com/Veynd/ymd-separate/releases/tag/models-1). `models.lock.json` dice de dónde sale cada archivo y su SHA-256, y [`licenses/models.md`](licenses/models.md) sus licencias.
 
 El grande se publica en el formato de PyTorch, que puede ejecutar código al abrirse. El flujo **Models** lo convierte en un equipo aislado y solo lee datos; ymd nunca toca ese archivo.
 
