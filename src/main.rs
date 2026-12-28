@@ -1,4 +1,4 @@
-//! Offline voice separation for [ymd](https://github.com/Veynd/ymd): reads a song and writes
+//! Offline voice separation for [ymd](https://github.com/Sakuori/ymd): reads a song and writes
 //! its voice and its instrumental, as `PROTOCOL.md` says. It has no network code.
 
 mod args;
