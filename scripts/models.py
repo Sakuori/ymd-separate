@@ -17,7 +17,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOCK = json.loads((ROOT / "models.lock.json").read_text())
-RELEASE = "https://github.com/galexbh/ymd-separate/releases/download/models-1"
+RELEASE = "https://github.com/Veynd/ymd-separate/releases/download/models-1"
 
 
 def is_the_one(file, sha256):

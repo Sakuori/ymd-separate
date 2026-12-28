@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "Offline voice separation for ymd: reads a song, writes its voice and its instrumental"
 license = "MIT"
-repository = "https://github.com/galexbh/ymd-separate"
+repository = "https://github.com/Veynd/ymd-separate"
 publish = false
 
 [dependencies]
