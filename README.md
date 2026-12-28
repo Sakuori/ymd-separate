@@ -1,12 +1,22 @@
-# ymd-separate
+<div align="center">
 
-**Splits a song into voice and instrumental, on your own computer.**
+<h1>ymd-separate</h1>
+
+<p><strong>Splits a song into voice and instrumental, on your own computer.</strong><br>Offline, with the processor or the graphics card.</p>
 
 [![Release](https://img.shields.io/github/v/release/Sakuori/ymd-separate?display_name=tag&sort=semver)](https://github.com/Sakuori/ymd-separate/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platforms: Windows, macOS and Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
-<img src=".github/cover.webp" alt="A sound wave that splits into two" width="560">
+[**Download**](https://github.com/Sakuori/ymd-separate/releases/latest) ·
+[Separator](https://ymd.galexbh.dev/en/add-ons/separador/) ·
+[Usage](#usage) ·
+[Protocol](PROTOCOL.md) ·
+[ymd](https://github.com/Sakuori/ymd)
+
+<p><img src=".github/cover.webp" alt="A sound wave that splits into two" width="560"></p>
+
+</div>
 
 `ymd-separate` is the program behind the [Separator](https://ymd.galexbh.dev/en/add-ons/separador/), an add-on of [ymd](https://github.com/Sakuori/ymd). It reads raw audio, writes one track with the voice and another with the music, and reports its progress as JSON lines.
 
