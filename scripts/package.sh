@@ -43,6 +43,11 @@ cp "$(rustc --print sysroot | tr '\\' /)/share/doc/rust/COPYRIGHT-library.html" 
 
 if [[ $target == *windows* ]]; then
   cp "target/$target/release/ymd-separate.exe" "build/$target/ymd-separate-gpu.exe" "$folder/"
+  # A new Windows does not have it, and a computer where this is built does.
+  if grep --text --ignore-case --only-matching --extended-regexp '(vcruntime|msvcp)[0-9_]+\.dll' "$folder"/*.exe; then
+    echo "a program needs the Visual C++ runtime to be installed" >&2
+    exit 1
+  fi
   (cd "$folder" && 7z a -bso0 "../$name.zip" ./*)
 else
   cp "target/$target/release/ymd-separate" "build/$target/ymd-separate-gpu" "$folder/"
