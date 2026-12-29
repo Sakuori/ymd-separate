@@ -1,6 +1,6 @@
 [package]
 name = "ymd-separate"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Offline voice separation for ymd: reads a song, writes its voice and its instrumental"
 license = "MIT"
