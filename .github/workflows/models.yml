@@ -20,14 +20,14 @@ defaults:
 jobs:
   # Apart from the other job, so that what opens the file of another can't write to the repository.
   pack:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: |
-          python3.12 -m venv "$RUNNER_TEMP/python"
+          python3.14 -m venv "$RUNNER_TEMP/python"
           "$RUNNER_TEMP/python/bin/pip" install --quiet --only-binary :all: -r scripts/requirements.txt
       - run: engine/build.sh sources
       - run: |
@@ -42,7 +42,7 @@ jobs:
 
   release:
     needs: pack
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: write
